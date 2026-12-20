@@ -113,7 +113,11 @@ def plot_doc_to_record(plot: dict, *, layout: str, contact_stats: dict, sold_cou
         "plot_type": _map_plot_type(plot_type),
         "road_facing": _road_facing(plot_type, plot.get("roadWidthFt")),
         "price": float(plot.get("plotprice") or 0),
-        "status": plot.get("plotstatus") or "Available",
+        "status": (
+            "Sold"
+            if str(plot.get("plotstatus") or "").strip() == "Registered"
+            else (plot.get("plotstatus") or "Available")
+        ),
         "listed_date": _iso_date(plot.get("createdAt")),
         "interested_buyers": int(contacts.get("count") or 0),
         "last_interaction_date": contacts.get("last_interaction_date"),
@@ -134,7 +138,11 @@ def load_project_plots(project_id: str) -> list[dict]:
         if p.get("plotnumber") is not None and p.get("_id") is not None
     }
     contact_stats = _contact_stats(db, project_id, plot_number_to_id=plot_number_to_id)
-    sold_count = sum(1 for p in all_plots if p.get("plotstatus") == "Sold")
+    sold_count = sum(
+        1
+        for p in all_plots
+        if str(p.get("plotstatus") or "").strip() in ("Sold", "Registered")
+    )
 
     records = []
     for plot in all_plots:

@@ -137,6 +137,17 @@ const ProjectAnalyticsPage = () => {
           })),
       },
       {
+        key: "registeredPlots",
+        title: "Registered Plots",
+        value: summary.registeredPlots,
+        rows: inv
+          .filter((row) => row.status === "Registered")
+          .map((row) => ({
+            label: row.label,
+            value: `${money(row.plotPrice)} · paid ${money(row.paymentsReceived)}`,
+          })),
+      },
+      {
         key: "paymentsReceived",
         title: "Payments Received",
         value: money(summary.paymentsReceived ?? summary.totalRevenue),
@@ -371,7 +382,7 @@ const ProjectAnalyticsPage = () => {
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
             <ChartCard
               title="Plot Status Breakdown"
-              subtitle="Available vs sold vs reserved"
+              subtitle="Available vs sold vs reserved vs registered"
               data={analytics.plotsByStatus}
             >
               <PieChart>
@@ -521,6 +532,7 @@ const ProjectAnalyticsPage = () => {
                       <th className="p-3">Available</th>
                       <th className="p-3">Sold</th>
                       <th className="p-3">Reserved</th>
+                      <th className="p-3">Registered</th>
                       <th className="p-3">Availability %</th>
                     </tr>
                   </thead>
@@ -531,6 +543,7 @@ const ProjectAnalyticsPage = () => {
                         <td className="p-3">{row.available}</td>
                         <td className="p-3">{row.sold}</td>
                         <td className="p-3">{row.reserved}</td>
+                        <td className="p-3">{row.registered || 0}</td>
                         <td className="p-3">
                           {row.total ? ((row.available / row.total) * 100).toFixed(1) : 0}%
                         </td>

@@ -35,7 +35,9 @@ const PaymentsPage = () => {
     () =>
       plotsList.filter((plot) => {
         const status = String(plot?.plotstatus || "").trim().toLowerCase();
-        return status === "available" || status === "reserved";
+        return (
+          status === "available" || status === "reserved" || status === "sold"
+        );
       }),
     [plotsList]
   );

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { useCreatePlot, useUpdatePlot, usePlotPriceEstimate } from "../hooks/usePlotHooks";
 import { useToast } from "../Context/ToastContext";
-import { PLOT_TYPES, APPROVAL_STATUSES } from "../constants/plotFeatures";
+import { PLOT_TYPES } from "../constants/plotFeatures";
 
 const parseInr = (value) => {
   const n = Number(String(value ?? "").replace(/,/g, "").trim());
@@ -35,11 +35,8 @@ const validationSchema = Yup.object({
     .min(1, "Road width must be at least 1 ft")
     .max(200, "Road width seems too large")
     .required("Road width is required"),
-  approvalStatus: Yup.string()
-    .oneOf(APPROVAL_STATUSES.map((a) => a.value), "Select approval status")
-    .required("Approval status is required"),
   status: Yup.string()
-    .oneOf(["Available", "Sold", "Reserved"], "Invalid status")
+    .oneOf(["Available", "Sold", "Reserved", "Registered"], "Invalid status")
     .required("Status is required"),
   plotno: Yup.number()
     .typeError("Plot number must be a number")
@@ -53,7 +50,6 @@ const buildPlotPayload = (values) => ({
   plotdirection: values.plotdirection,
   plotType: values.plotType,
   roadWidthFt: Number(values.roadWidthFt),
-  approvalStatus: values.approvalStatus,
   plotstatus: values.status,
 });
 
@@ -124,7 +120,6 @@ export default function CreatePlot({
           plotsize: Number(values.plotsize),
           plotType: values.plotType,
           roadWidthFt: Number(values.roadWidthFt),
-          approvalStatus: values.approvalStatus,
           plotdirection: values.plotdirection,
           ...(current > 0 ? { currentPrice: current } : {}),
         },
@@ -196,8 +191,6 @@ export default function CreatePlot({
             plotdirection: resolvedEditData?.plotData?.plotdirection ?? "",
             plotType: resolvedEditData?.plotData?.plotType ?? "middle",
             roadWidthFt: resolvedEditData?.plotData?.roadWidthFt ?? "",
-            approvalStatus:
-              resolvedEditData?.plotData?.approvalStatus ?? "unapproved",
             status: resolvedEditData?.plotData?.plotstatus ?? "Available",
             plotno: resolvedEditData?.plotData?.plotnumber ?? "",
           }}
@@ -319,44 +312,21 @@ export default function CreatePlot({
                   />
                 </div>
 
-                <div className="flex gap-4">
-                  <div className="w-1/2">
-                    <label className="block text-gray-700 text-left text-xs">
-                      Road width (ft)
-                    </label>
-                    <Field
-                      type="number"
-                      name="roadWidthFt"
-                      className="w-full border border-gray-300 rounded-md p-2 mt-1 text-xs"
-                      placeholder="e.g. 30"
-                    />
-                    <ErrorMessage
-                      name="roadWidthFt"
-                      component="div"
-                      className="text-red-500 text-xs text-left"
-                    />
-                  </div>
-                  <div className="w-1/2">
-                    <label className="block text-gray-700 text-left text-xs">
-                      Approval status
-                    </label>
-                    <Field
-                      as="select"
-                      name="approvalStatus"
-                      className="w-full border border-gray-300 rounded-md p-2 mt-1 text-xs bg-white"
-                    >
-                      {APPROVAL_STATUSES.map((a) => (
-                        <option key={a.value} value={a.value}>
-                          {a.label}
-                        </option>
-                      ))}
-                    </Field>
-                    <ErrorMessage
-                      name="approvalStatus"
-                      component="div"
-                      className="text-red-500 text-xs text-left"
-                    />
-                  </div>
+                <div>
+                  <label className="block text-gray-700 text-left text-xs">
+                    Road width (ft)
+                  </label>
+                  <Field
+                    type="number"
+                    name="roadWidthFt"
+                    className="w-full border border-gray-300 rounded-md p-2 mt-1 text-xs"
+                    placeholder="e.g. 30"
+                  />
+                  <ErrorMessage
+                    name="roadWidthFt"
+                    component="div"
+                    className="text-red-500 text-xs text-left"
+                  />
                 </div>
 
                 <div>
@@ -393,8 +363,7 @@ export default function CreatePlot({
                     !values.plotsize ||
                     !values.plotdirection ||
                     !values.plotType ||
-                    !values.roadWidthFt ||
-                    !values.approvalStatus
+                    !values.roadWidthFt
                   }
                   className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-md bg-blue-600 text-white text-xs font-medium hover:bg-blue-700 disabled:opacity-50"
                 >
@@ -468,6 +437,9 @@ export default function CreatePlot({
                   <option value="Available">Available</option>
                   <option value="Sold">Sold</option>
                   <option value="Reserved">Reserved</option>
+                  {values.status === "Registered" ? (
+                    <option value="Registered">Registered</option>
+                  ) : null}
                 </Field>
                 <ErrorMessage
                   name="status"

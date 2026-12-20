@@ -104,6 +104,8 @@ const GeneralInfoPage = ({ projectId }) => {
         return "Sold";
       case "reserved":
         return "Reserved";
+      case "registered":
+        return "Registered";
       default:
         return status || "Unknown";
     }
@@ -118,6 +120,8 @@ const GeneralInfoPage = ({ projectId }) => {
         return "bg-red-100 text-red-700";
       case "reserved":
         return "bg-yellow-100 text-yellow-700";
+      case "registered":
+        return "bg-blue-100 text-blue-700";
       default:
         return "bg-gray-200 text-gray-700";
     }

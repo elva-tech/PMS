@@ -16,7 +16,6 @@ const getPriceSuggestion = async (projectId, args = {}) => {
     plotsize: plot.plotsize,
     plotType: plot.plotType,
     roadWidthFt: plot.roadWidthFt,
-    approvalStatus: plot.approvalStatus,
     plotdirection: plot.plotdirection,
     currentPrice: plot.plotprice,
   });

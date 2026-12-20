@@ -10,19 +10,19 @@ const TOOL_DEFINITIONS = [
   {
     name: "get_inventory_summary",
     description:
-      "Get plot counts for the current project: available, sold, reserved, and total.",
+      "Get plot counts for the current project: available, sold, reserved, registered, and total.",
     parameters: { type: "object", properties: {} },
   },
   {
     name: "list_plots",
     description:
-      "List plots in the current project. Filter by status (Available, Sold, Reserved), plot type (corner, road-facing, etc.), or a specific plot number.",
+      "List plots in the current project. Filter by status (Available, Sold, Reserved, Registered), plot type (corner, road-facing, etc.), or a specific plot number.",
     parameters: {
       type: "object",
       properties: {
         status: {
           type: "string",
-          enum: ["Available", "Sold", "Reserved"],
+          enum: ["Available", "Sold", "Reserved", "Registered"],
           description: "Plot sale status filter",
         },
         plotType: {

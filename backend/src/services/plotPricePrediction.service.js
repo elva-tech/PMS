@@ -1,5 +1,6 @@
 const httpStatus = require("http-status");
 const ApiError = require("../utils/ApiError");
+const Project = require("../models/project.model");
 
 const resolveAnalyticsUrl = () => {
   const url = (process.env.AI_ANALYTICS_URL || "").trim().replace(/\/$/, "");
@@ -28,12 +29,22 @@ const estimatePlotPrice = async (projectId, input) => {
   if (!Number.isFinite(roadWidthFt) || roadWidthFt <= 0) {
     throw new ApiError(httpStatus.BAD_REQUEST, "Valid road width (ft) is required");
   }
-  if (!input.plotType || !input.approvalStatus) {
+  if (!input.plotType) {
     throw new ApiError(
       httpStatus.BAD_REQUEST,
-      "Plot type and approval status are required for AI prediction"
+      "Plot type is required for AI prediction"
     );
   }
+
+  const project = await Project.findById(projectId).select("approvalStatus").lean();
+  if (!project) {
+    throw new ApiError(httpStatus.NOT_FOUND, "Project not found");
+  }
+  const approvalStatus = String(
+    project.approvalStatus || input.approvalStatus || "unapproved"
+  )
+    .trim()
+    .toLowerCase();
   const plotdirection = String(input.plotdirection || "")
     .trim()
     .toUpperCase()
@@ -65,7 +76,7 @@ const estimatePlotPrice = async (projectId, input) => {
         plotsize,
         plotType: String(input.plotType).trim().toLowerCase(),
         roadWidthFt,
-        approvalStatus: String(input.approvalStatus).trim().toLowerCase(),
+        approvalStatus,
         plotdirection,
         ...(input.currentPrice != null && input.currentPrice !== ""
           ? { currentPrice: Number(input.currentPrice) }

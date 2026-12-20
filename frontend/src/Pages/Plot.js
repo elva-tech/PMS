@@ -392,16 +392,10 @@ const ProjectDetailsPage = ({
           {/* Plots Table */}
           <div>
             <div className="overflow-x-auto rounded-xl border shadow-lg">
-              {!isLoading && !isError && pagePlots.length === 0 ? (
+              {!isLoading && !isError && pagePlots.length === 0 && !filterActive ? (
                 <div className="text-center p-6 bg-gray-100 rounded-lg">
                   <p className="text-lg text-gray-700">
                     No plots found. Click "Add Plot" to create your first plot.
-                  </p>
-                </div>
-              ) : !isLoading && !isError && filterActive && filteredPlots.length === 0 ? (
-                <div className="text-center p-6 bg-amber-50 rounded-lg border border-amber-100">
-                  <p className="text-sm text-amber-900">
-                    No plots match your search or status filter. Adjust filters or clear the search bar.
                   </p>
                 </div>
               ) : !isLoading && !isError ? (
@@ -428,6 +422,7 @@ const ProjectDetailsPage = ({
                         <option value="Available">Available</option>
                         <option value="Reserved">Reserved</option>
                         <option value="Sold">Sold</option>
+                        <option value="Registered">Registered</option>
                       </select>
                       {(advSearch || advPlotStatus !== "all") && (
                         <button
@@ -443,6 +438,24 @@ const ProjectDetailsPage = ({
                       )}
                     </div>
                   </div>
+                  {filterActive && filteredPlots.length === 0 ? (
+                    <div className="text-center p-6 bg-amber-50 rounded-lg border border-amber-100">
+                      <p className="text-sm text-amber-900">
+                        No plots match your search or status filter. Adjust filters or clear the search bar.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAdvSearch("");
+                          setAdvPlotStatus("all");
+                        }}
+                        className="mt-3 text-sm text-blue-600 font-medium"
+                      >
+                        Clear filters
+                      </button>
+                    </div>
+                  ) : (
+                    <>
                   <h2 className="text-lg sm:text-xl font-semibold mb-4 text-white px-2">
                     Plots
                   </h2>
@@ -567,7 +580,9 @@ const ProjectDetailsPage = ({
                                 ? "bg-green-100 text-green-700"
                                 : plot.plotstatus === "Reserved"
                                   ? "bg-amber-100 text-amber-800"
-                                : "bg-red-100 text-red-700"
+                                  : plot.plotstatus === "Registered"
+                                    ? "bg-blue-100 text-blue-700"
+                                    : "bg-red-100 text-red-700"
                             }`}
                           >
                             {plot.plotstatus}
@@ -602,6 +617,8 @@ const ProjectDetailsPage = ({
                     ))}
                   </tbody>
                 </table>
+                    </>
+                  )}
                 </>
               ) : null}
             </div>

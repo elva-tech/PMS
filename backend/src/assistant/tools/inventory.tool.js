@@ -12,7 +12,7 @@ const getInventorySummary = async (projectId) => {
     { $group: { _id: "$plotstatus", count: { $sum: 1 } } },
   ]);
 
-  const byStatus = { Available: 0, Sold: 0, Reserved: 0 };
+  const byStatus = { Available: 0, Sold: 0, Reserved: 0, Registered: 0 };
   rows.forEach((r) => {
     if (r._id in byStatus) byStatus[r._id] = r.count;
   });
@@ -20,10 +20,15 @@ const getInventorySummary = async (projectId) => {
   return {
     projectId,
     projectName: project.name,
-    total: byStatus.Available + byStatus.Sold + byStatus.Reserved,
+    total:
+      byStatus.Available +
+      byStatus.Sold +
+      byStatus.Reserved +
+      byStatus.Registered,
     available: byStatus.Available,
     sold: byStatus.Sold,
     reserved: byStatus.Reserved,
+    registered: byStatus.Registered,
     byStatus,
   };
 };
@@ -40,7 +45,7 @@ const listPlots = async (projectId, args = {}) => {
     .sort({ plotnumber: 1 })
     .limit(limit)
     .select(
-      "plotnumber plotsize plotprice plotstatus plotType plotdirection approvalStatus roadWidthFt"
+      "plotnumber plotsize plotprice plotstatus plotType plotdirection roadWidthFt"
     )
     .lean();
 
@@ -54,7 +59,6 @@ const listPlots = async (projectId, args = {}) => {
       status: p.plotstatus,
       plotType: p.plotType,
       direction: p.plotdirection,
-      approval: p.approvalStatus,
       roadWidthFt: p.roadWidthFt,
     })),
   };

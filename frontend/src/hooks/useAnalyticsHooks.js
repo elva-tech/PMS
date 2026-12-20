@@ -96,14 +96,19 @@ const buildProjectAnalytics = ({
   const plotsByStatus = scopedPlots.reduce(
     (acc, plot) => {
       const key = String(plot.plotstatus || "Unknown");
-      if (key === "Available" || key === "Sold" || key === "Reserved") {
+      if (
+        key === "Available" ||
+        key === "Sold" ||
+        key === "Reserved" ||
+        key === "Registered"
+      ) {
         acc[key] += 1;
       } else {
         acc.Unknown += 1;
       }
       return acc;
     },
-    { Available: 0, Sold: 0, Reserved: 0, Unknown: 0 }
+    { Available: 0, Sold: 0, Reserved: 0, Registered: 0, Unknown: 0 }
   );
 
   const paymentsByStatus = scopedPayments.reduce(
@@ -254,13 +259,21 @@ const buildProjectAnalytics = ({
   const siteBreakdownMap = scopedPlots.reduce((acc, plot) => {
     const site = detectSiteName(plot);
     if (!acc[site]) {
-      acc[site] = { site, total: 0, sold: 0, available: 0, reserved: 0 };
+      acc[site] = {
+        site,
+        total: 0,
+        sold: 0,
+        available: 0,
+        reserved: 0,
+        registered: 0,
+      };
     }
     acc[site].total += 1;
     const status = String(plot.plotstatus || "");
     if (status === "Sold") acc[site].sold += 1;
     if (status === "Available") acc[site].available += 1;
     if (status === "Reserved") acc[site].reserved += 1;
+    if (status === "Registered") acc[site].registered += 1;
     return acc;
   }, {});
 
@@ -312,6 +325,7 @@ const buildProjectAnalytics = ({
       availablePlots: plotsByStatus.Available,
       soldPlots: plotsByStatus.Sold,
       reservedPlots: plotsByStatus.Reserved,
+      registeredPlots: plotsByStatus.Registered,
       totalRevenue,
       paymentsReceived,
       pendingRevenue,
@@ -326,6 +340,7 @@ const buildProjectAnalytics = ({
       { name: "Available", value: plotsByStatus.Available },
       { name: "Sold", value: plotsByStatus.Sold },
       { name: "Reserved", value: plotsByStatus.Reserved },
+      { name: "Registered", value: plotsByStatus.Registered },
     ],
     paymentStatusBreakdown: [
       { name: "Success", value: paymentsByStatus.Success },
@@ -428,9 +443,10 @@ export const useDeveloperAnalytics = () => {
         if (status === "Available") acc.available += 1;
         else if (status === "Sold") acc.sold += 1;
         else if (status === "Reserved") acc.reserved += 1;
+        else if (status === "Registered") acc.registered += 1;
         return acc;
       },
-      { available: 0, sold: 0, reserved: 0 }
+      { available: 0, sold: 0, reserved: 0, registered: 0 }
     );
 
     const paymentStatus = allPayments.reduce(
@@ -487,9 +503,10 @@ export const useDeveloperAnalytics = () => {
           if (key === "Available") acc.available += 1;
           if (key === "Sold") acc.sold += 1;
           if (key === "Reserved") acc.reserved += 1;
+          if (key === "Registered") acc.registered += 1;
           return acc;
         },
-        { available: 0, sold: 0, reserved: 0 }
+        { available: 0, sold: 0, reserved: 0, registered: 0 }
       );
       return {
         name: item.projectName,
@@ -511,9 +528,10 @@ export const useDeveloperAnalytics = () => {
           if (status === "Available") acc.available += 1;
           else if (status === "Sold") acc.sold += 1;
           else if (status === "Reserved") acc.reserved += 1;
+          else if (status === "Registered") acc.registered += 1;
           return acc;
         },
-        { available: 0, sold: 0, reserved: 0 }
+        { available: 0, sold: 0, reserved: 0, registered: 0 }
       );
 
       const paymentStatusAmount = item.payments.reduce(
@@ -566,6 +584,7 @@ export const useDeveloperAnalytics = () => {
         availablePlots: plotStatus.available,
         soldPlots: plotStatus.sold,
         reservedPlots: plotStatus.reserved,
+        registeredPlots: plotStatus.registered,
         revenue: paymentsReceived,
         paymentsReceived,
         totalPlotValue,
@@ -622,6 +641,7 @@ export const useDeveloperAnalytics = () => {
         totalAvailablePlots: plotStatusCounts.available,
         totalSoldPlots: plotStatusCounts.sold,
         totalReservedPlots: plotStatusCounts.reserved,
+        totalRegisteredPlots: plotStatusCounts.registered,
         totalRevenue,
         totalPaymentsReceived: totalRevenue,
         totalPlotValue: totalPlotValueAll,

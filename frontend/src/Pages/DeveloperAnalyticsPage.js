@@ -95,6 +95,15 @@ const DeveloperAnalyticsPage = () => {
         })),
       },
       {
+        key: "registeredPlots",
+        title: "Registered Plots",
+        value: number(summary?.totalRegisteredPlots),
+        rows: (analytics.projectStats || []).map((row) => ({
+          label: row.projectName,
+          value: number(row.registeredPlots),
+        })),
+      },
+      {
         key: "totalRevenue",
         title: "Payments Received",
         value: money(summary?.totalPaymentsReceived ?? summary?.totalRevenue),
@@ -442,7 +451,7 @@ const DeveloperAnalyticsPage = () => {
                   </ChartCard>
                   <ChartCard
                     title="Project-wise Plot Status"
-                    subtitle="Available, sold and reserved by project"
+                    subtitle="Available, sold, reserved and registered by project"
                     data={analytics.projectPlotStatus}
                   >
                     <BarChart data={analytics.projectPlotStatus}>
@@ -454,6 +463,7 @@ const DeveloperAnalyticsPage = () => {
                       <Bar dataKey="available" stackId="a" fill="#16a34a" name="Available" />
                       <Bar dataKey="sold" stackId="a" fill="#2563eb" name="Sold" />
                       <Bar dataKey="reserved" stackId="a" fill="#f59e0b" name="Reserved" />
+                      <Bar dataKey="registered" stackId="a" fill="#1d4ed8" name="Registered" />
                     </BarChart>
                   </ChartCard>
                 </div>

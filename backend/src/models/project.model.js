@@ -44,6 +44,12 @@ const projectSchema = new mongoose.Schema({
     type: [String],
     default: [],
   },
+  approvalStatus: {
+    type: String,
+    enum: ["dtcp", "bda", "panchayat", "unapproved", "other"],
+    default: "unapproved",
+    trim: true,
+  },
   projectManager: {
     type: String,
     required: true,

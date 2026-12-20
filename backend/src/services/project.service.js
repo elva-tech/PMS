@@ -1,4 +1,5 @@
 const Project = require("../models/project.model");
+const Plot = require("../models/plot.model");
 
 const createProject = async (projectData, imageMeta = null, brochureMeta = null) => {
   const project = new Project({
@@ -55,7 +56,14 @@ const updateProject = async (
       originalName: brochureMeta.originalName,
     };
   }
-  return Project.findByIdAndUpdate(id, payload, { new: true });
+  const project = await Project.findByIdAndUpdate(id, payload, { new: true });
+  if (project && payload.approvalStatus) {
+    await Plot.updateMany(
+      { projectid: String(id) },
+      { $set: { approvalStatus: payload.approvalStatus } }
+    );
+  }
+  return project;
 };
 
 const deleteProject = async (id) => {

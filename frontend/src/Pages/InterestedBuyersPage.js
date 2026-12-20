@@ -177,7 +177,7 @@ const InterestedBuyersPage = ({ projectId }) => {
       return;
     }
     const plotStatus = String(selectedPlot?.plotstatus || "");
-    if (plotStatus === "Sold") {
+    if (plotStatus === "Sold" || plotStatus === "Registered") {
       addToast("error", "Plot unavailable", "Cannot add buyers to sold plots.");
       return;
     }

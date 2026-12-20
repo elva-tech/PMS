@@ -303,7 +303,7 @@ def build_dataframe(plots: list) -> pd.DataFrame:
 
 def select_training_rows(df: pd.DataFrame, mode: str) -> tuple[pd.DataFrame, dict]:
     """Train on Sold plots only when enough sold labels exist."""
-    sold = df[df["plotstatus"] == "Sold"]
+    sold = df[df["plotstatus"].isin(["Sold", "Registered"])]
     meta = {
         "total_usable": len(df),
         "sold_usable": len(sold),

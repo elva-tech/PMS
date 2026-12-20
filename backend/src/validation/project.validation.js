@@ -39,6 +39,9 @@ const createProject = {
     startDate: Joi.date().required(),
     endDate: Joi.date().required(),
     amenities: Joi.array().items(Joi.string()),
+    approvalStatus: Joi.string()
+      .valid("dtcp", "bda", "panchayat", "unapproved", "other")
+      .default("unapproved"),
     image: Joi.object().keys({
       data: Joi.binary(),
       contentType: Joi.string(),
@@ -85,6 +88,13 @@ const updateProject = {
     startDate: Joi.date(),
     endDate: Joi.date(),
     amenities: Joi.array().items(Joi.string()),
+    approvalStatus: Joi.string().valid(
+      "dtcp",
+      "bda",
+      "panchayat",
+      "unapproved",
+      "other"
+    ),
     image: Joi.object().keys({
       data: Joi.binary(),
       contentType: Joi.string(),
