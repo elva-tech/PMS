@@ -3,6 +3,7 @@ const httpStatus = require("http-status");
 const { logger } = require("../utils/logger");
 const {
   getUserByPhone,
+  getUserByUsername,
   validatePassword,
 } = require("../services/user.service");
 process.env.USERNAME =
@@ -130,7 +131,17 @@ const login = async (req, res) => {
       });
     }
 
-    const user = await getUserByPhone(loginId);
+    const digitsOnly = String(loginId || "").replace(/\D/g, "");
+    let user = null;
+    if (digitsOnly.length === 10 && digitsOnly === String(loginId).replace(/\s/g, "")) {
+      user = await getUserByPhone(loginId);
+    }
+    if (!user) {
+      user = await getUserByUsername(loginId);
+    }
+    if (!user && digitsOnly.length === 10) {
+      user = await getUserByPhone(digitsOnly);
+    }
 
     if (user) {
       const isPasswordValid = await validatePassword(

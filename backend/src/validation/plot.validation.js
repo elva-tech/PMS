@@ -9,8 +9,6 @@ const plotTypeValues = [
   "cul-de-sac",
 ];
 
-const approvalStatusValues = ["dtcp", "bda", "panchayat", "unapproved", "other"];
-
 const plotDirectionValues = [
   "NORTH",
   "SOUTH",
@@ -24,14 +22,13 @@ const plotDirectionValues = [
 
 const plotTypeSchema = Joi.string().valid(...plotTypeValues).required();
 
-const approvalStatusSchema = Joi.string().valid(...approvalStatusValues).required();
-
 const roadWidthFtSchema = Joi.number().min(1).max(200).required();
+
+const plotStatusValues = ["Available", "Sold", "Reserved", "Registered"];
 
 const aiFeatureFields = {
   plotType: plotTypeSchema,
   roadWidthFt: roadWidthFtSchema,
-  approvalStatus: approvalStatusSchema,
 };
 
 const createPlot = {
@@ -45,7 +42,7 @@ const createPlot = {
     plotdirection: Joi.string().required(),
     ...aiFeatureFields,
     plotstatus: Joi.string()
-      .valid("Available", "Sold", "Reserved")
+      .valid(...plotStatusValues)
       .default("Available"),
     assigneduserid: Joi.string().trim().allow(null, ""),
   }),
@@ -63,8 +60,7 @@ const updatePlot = {
     plotdirection: Joi.string(),
     plotType: Joi.string().valid(...plotTypeValues),
     roadWidthFt: Joi.number().min(1).max(200),
-    approvalStatus: Joi.string().valid(...approvalStatusValues),
-    plotstatus: Joi.string().valid("Available", "Sold", "Reserved"),
+    plotstatus: Joi.string().valid(...plotStatusValues),
     assigneduserid: Joi.string().trim().allow(null, ""),
   }),
 };
@@ -77,7 +73,6 @@ const estimatePlotPrice = {
     plotsize: Joi.number().positive().required(),
     plotType: plotTypeSchema,
     roadWidthFt: roadWidthFtSchema,
-    approvalStatus: approvalStatusSchema,
     plotdirection: Joi.string()
       .valid(...plotDirectionValues)
       .required(),

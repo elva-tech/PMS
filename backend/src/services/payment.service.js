@@ -4,6 +4,7 @@ const Project = require("../models/project.model");
 const User = require("../models/user.model");
 const httpStatus = require("http-status");
 const ApiError = require("../utils/ApiError");
+const { syncPlotRegistrationStatus } = require("./plot.service");
 
 const verifyProjectExists = async (projectId) => {
   const project = await Project.findById(projectId);
@@ -360,6 +361,12 @@ const createPayment = async ({
   }
 
   const plot = await verifyPlotInProject(projectId, plotid);
+  if (String(plot.plotstatus) === "Registered") {
+    throw new ApiError(
+      httpStatus.BAD_REQUEST,
+      "This plot is already registered. No further payments can be added."
+    );
+  }
   const computedOrderId = String(orderId || "").trim();
   if (!computedOrderId) {
     throw new ApiError(httpStatus.BAD_REQUEST, "Order reference is required");
@@ -384,6 +391,7 @@ const createPayment = async ({
       documentid: documentid || null,
       documentName: documentName || null,
     });
+    await syncPlotRegistrationStatus(projectId, plotid);
     return payment.toObject();
   } catch (err) {
     if (err.code === 11000) {
@@ -473,6 +481,12 @@ const updatePayment = async ({
       updates.plotnumber = null;
     } else {
       const plot = await verifyPlotInProject(projectId, plotid);
+      if (String(plot.plotstatus) === "Registered") {
+        throw new ApiError(
+          httpStatus.BAD_REQUEST,
+          "This plot is already registered. Payments cannot be moved to it."
+        );
+      }
       updates.plotid = String(plotid);
       updates.plotnumber = plot.plotnumber;
       updates.userid = plot.assigneduserid || updates.userid || existing.userid || null;
@@ -497,6 +511,12 @@ const updatePayment = async ({
       { $set: updates },
       { new: true, runValidators: true }
     );
+    const plotIdsToSync = new Set(
+      [existing.plotid, payment.plotid].filter(Boolean).map(String)
+    );
+    for (const plotId of plotIdsToSync) {
+      await syncPlotRegistrationStatus(projectId, plotId);
+    }
     return payment.toObject();
   } catch (err) {
     if (err.code === 11000) {
@@ -517,6 +537,9 @@ const deletePayment = async ({ projectId, paymentId }) => {
   });
   if (!removed) {
     throw new ApiError(httpStatus.NOT_FOUND, "Payment not found");
+  }
+  if (removed.plotid) {
+    await syncPlotRegistrationStatus(projectId, removed.plotid);
   }
   return removed.toObject();
 };

@@ -54,7 +54,7 @@ const plotSchema = new mongoose.Schema({
   plotstatus: {
     type: String,
     required: true,
-    enum: ["Available", "Sold", "Reserved"],
+    enum: ["Available", "Sold", "Reserved", "Registered"],
     default: "Available",
   },
   assigneduserid: {

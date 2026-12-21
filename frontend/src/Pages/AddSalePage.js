@@ -71,8 +71,12 @@ const AddSalePage = () => {
     }
     setResolvedPlot(found);
     setPlotAmount(String(found.plotprice ?? ""));
-    if (String(found.plotstatus) === "Sold") {
-      addToast("warning", "Already sold", "This plot is already marked as sold.");
+    if (["Sold", "Registered"].includes(String(found.plotstatus))) {
+      addToast(
+        "warning",
+        "Already sold",
+        "This plot is already sold or registered."
+      );
     }
   };
 
@@ -83,7 +87,11 @@ const AddSalePage = () => {
   }, [projectId]);
 
   const canSubmit = useMemo(() => {
-    if (!resolvedPlot || String(resolvedPlot.plotstatus) === "Sold") return false;
+    if (
+      !resolvedPlot ||
+      ["Sold", "Registered"].includes(String(resolvedPlot.plotstatus))
+    )
+      return false;
     if (!selectedUserId) return false;
     const amt = Number(plotAmount);
     if (!Number.isFinite(amt) || amt < 0) return false;
@@ -155,7 +163,7 @@ const AddSalePage = () => {
             <p className="text-xs text-gray-600 mt-1">
               Plot #{resolvedPlot.plotnumber} — status:{" "}
               <span className="font-medium">{resolvedPlot.plotstatus}</span>
-              {String(resolvedPlot.plotstatus) === "Sold" ? (
+              {["Sold", "Registered"].includes(String(resolvedPlot.plotstatus)) ? (
                 <span className="text-red-600"> (cannot sell again)</span>
               ) : null}
             </p>
@@ -170,7 +178,10 @@ const AddSalePage = () => {
             step="0.01"
             value={plotAmount}
             onChange={(e) => setPlotAmount(e.target.value)}
-            disabled={!resolvedPlot || String(resolvedPlot.plotstatus) === "Sold"}
+            disabled={
+              !resolvedPlot ||
+              ["Sold", "Registered"].includes(String(resolvedPlot.plotstatus))
+            }
             className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none disabled:bg-gray-100"
             placeholder="Loaded from plot; editable"
           />

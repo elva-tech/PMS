@@ -140,7 +140,7 @@ const Login = ({ isLoginOpen, setIsLoginOpen }) => {
                   type="text"
                   name="phone"
                   className="w-full pl-10 bg-white bg-opacity-10 text-gray-800 placeholder-white py-2 px-3 rounded mb-2 focus:outline-none focus:ring-2 focus:to-blue-700"
-                  placeholder="Ph number or username"
+                  placeholder="Phone number or username"
                   autoComplete="username"
                 />
                 <ErrorMessage

@@ -8,6 +8,7 @@ import { Formik, Form, Field, ErrorMessage } from "formik";
 import { useCreateProject, useUpdateProject } from "../hooks/useProjectHooks";
 import { useProject } from "../hooks/useProjectHooks";
 import { useToast } from "../Context/ToastContext";
+import { APPROVAL_STATUSES } from "../constants/plotFeatures";
 
 export default function CreateProjectPage({ projectToEdit = null }) {
   const { addToast } = useToast();
@@ -83,6 +84,12 @@ export default function CreateProjectPage({ projectToEdit = null }) {
     status: Yup.string()
       .oneOf(["Not Started", "In Progress", "Completed"], "Invalid status")
       .required("Status is required"),
+    approvalStatus: Yup.string()
+      .oneOf(
+        APPROVAL_STATUSES.map((a) => a.value),
+        "Select approval status"
+      )
+      .required("Approval status is required"),
     description: Yup.string()
       .required("Description is required")
       .max(200, "Description cannot exceed 200 characters"),
@@ -131,6 +138,7 @@ export default function CreateProjectPage({ projectToEdit = null }) {
       formData.append("name", values.name);
       formData.append("location", values.location);
       formData.append("status", values.status);
+      formData.append("approvalStatus", values.approvalStatus);
       formData.append("description", values.description);
       formData.append("projectManager", values.projectManager);
       formData.append(
@@ -167,6 +175,7 @@ export default function CreateProjectPage({ projectToEdit = null }) {
       formData.append("name", values.name);
       formData.append("location", values.location);
       formData.append("status", values.status);
+      formData.append("approvalStatus", values.approvalStatus);
       formData.append("description", values.description);
       formData.append("projectManager", values.projectManager);
       formData.append(
@@ -243,6 +252,7 @@ export default function CreateProjectPage({ projectToEdit = null }) {
                 name: currentProject?.name || "",
                 location: currentProject?.location || "",
                 status: currentProject?.status || "",
+                approvalStatus: currentProject?.approvalStatus || "unapproved",
                 description: currentProject?.description || "",
                 projectManager: currentProject?.projectManager || "",
                 contactNumber:
@@ -371,6 +381,28 @@ export default function CreateProjectPage({ projectToEdit = null }) {
                     </Field>
                     <ErrorMessage
                       name="status"
+                      component="div"
+                      className="text-red-500 text-xs text-left"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold">
+                      Approval status
+                    </label>
+                    <Field
+                      as="select"
+                      name="approvalStatus"
+                      className="w-full border border-gray-300 rounded-md p-2 mt-1 text-xs"
+                    >
+                      {APPROVAL_STATUSES.map((a) => (
+                        <option key={a.value} value={a.value}>
+                          {a.label}
+                        </option>
+                      ))}
+                    </Field>
+                    <ErrorMessage
+                      name="approvalStatus"
                       component="div"
                       className="text-red-500 text-xs text-left"
                     />

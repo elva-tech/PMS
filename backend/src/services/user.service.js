@@ -24,6 +24,21 @@ const buildUserQuery = (userId) => {
   }
 };
 
+const escapeRegex = (value) =>
+  String(value || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const findUsernameConflict = async (username, excludeUserId = null) => {
+  const trimmed = String(username || "").trim();
+  if (!trimmed) return null;
+  const query = {
+    username: { $regex: `^${escapeRegex(trimmed)}$`, $options: "i" },
+  };
+  if (excludeUserId) {
+    query.userid = { $ne: excludeUserId };
+  }
+  return User.findOne(query).select("userid username").lean();
+};
+
 const createUser = async (userData) => {
   const normalizedPhone = normalizePhoneDigits(userData.userphone);
   const dup = await User.findOne({ userphone: normalizedPhone });
@@ -32,6 +47,11 @@ const createUser = async (userData) => {
       httpStatus.CONFLICT,
       "This phone number is already registered"
     );
+  }
+
+  const usernameDup = await findUsernameConflict(userData.username);
+  if (usernameDup) {
+    throw new ApiError(httpStatus.CONFLICT, "This username is already taken");
   }
 
   const saltRounds = 10;
@@ -44,7 +64,17 @@ const createUser = async (userData) => {
     updatedAt: new Date(),
   });
 
-  return user.save();
+  try {
+    return await user.save();
+  } catch (err) {
+    if (err?.code === 11000) {
+      throw new ApiError(
+        httpStatus.CONFLICT,
+        "This username or phone number is already registered"
+      );
+    }
+    throw err;
+  }
 };
 
 const getUsers = async ({
@@ -121,6 +151,20 @@ const updateUser = async (userId, updateData) => {
     }
   }
 
+  if (patch.username !== undefined) {
+    const target = await User.findOne(buildUserQuery(userId))
+      .select("userid")
+      .lean();
+    if (!target) {
+      return null;
+    }
+    const usernameDup = await findUsernameConflict(patch.username, target.userid);
+    if (usernameDup) {
+      throw new ApiError(httpStatus.CONFLICT, "This username is already taken");
+    }
+    patch.username = String(patch.username).trim();
+  }
+
   if (patch.userpassword) {
     const saltRounds = 10;
     patch.userpassword = await bcrypt.hash(patch.userpassword, saltRounds);
@@ -147,6 +191,14 @@ const getUserByPhone = async (phoneDigits) => {
   return User.findOne({ userphone: normalized });
 };
 
+const getUserByUsername = async (username) => {
+  const trimmed = String(username || "").trim();
+  if (!trimmed) return null;
+  return User.findOne({
+    username: { $regex: `^${escapeRegex(trimmed)}$`, $options: "i" },
+  });
+};
+
 const validatePassword = async (plainPassword, hashedPassword) => {
   return bcrypt.compare(plainPassword, hashedPassword);
 };
@@ -160,6 +212,7 @@ module.exports = {
   deleteUser,
   getUserByEmail,
   getUserByPhone,
+  getUserByUsername,
   normalizePhoneDigits,
   validatePassword,
 };

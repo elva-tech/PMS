@@ -4,12 +4,61 @@ const Payment = require("../models/payment.model");
 const httpStatus = require("http-status");
 const ApiError = require("../utils/ApiError");
 
+const PAYMENT_MATCH_TOLERANCE = 0.009;
+
 const verifyProjectExists = async (projectId) => {
   const project = await Project.findById(projectId);
   if (!project) {
     throw new ApiError(httpStatus.NOT_FOUND, "Project not found");
   }
-  return true;
+  return project;
+};
+
+const getSuccessfulPaidAmount = async (projectId, plotId) => {
+  const rows = await Payment.aggregate([
+    {
+      $match: {
+        projectid: projectId,
+        plotid: String(plotId),
+        status: "Success",
+      },
+    },
+    { $group: { _id: null, total: { $sum: "$amount" } } },
+  ]);
+  return Number(rows[0]?.total) || 0;
+};
+
+const isPlotFullyPaid = (plotPrice, paidAmount) => {
+  const price = Number(plotPrice) || 0;
+  const paid = Number(paidAmount) || 0;
+  return price > 0 && paid + PAYMENT_MATCH_TOLERANCE >= price;
+};
+
+/**
+ * Sold plots stay payable. When successful payments cover the plot price,
+ * the plot becomes Registered. If payments later fall short, it returns to Sold.
+ */
+const syncPlotRegistrationStatus = async (projectId, plotId) => {
+  const plot = await Plot.findOne({ _id: plotId, projectid: projectId });
+  if (!plot) return null;
+
+  const status = String(plot.plotstatus || "");
+  if (status !== "Sold" && status !== "Registered") {
+    return plot;
+  }
+
+  const paidAmount = await getSuccessfulPaidAmount(projectId, plotId);
+  const fullyPaid = isPlotFullyPaid(plot.plotprice, paidAmount);
+
+  if (status === "Sold" && fullyPaid) {
+    plot.plotstatus = "Registered";
+    await plot.save();
+  } else if (status === "Registered" && !fullyPaid) {
+    plot.plotstatus = "Sold";
+    await plot.save();
+  }
+
+  return plot;
 };
 
 const assertPlotNumberAvailable = async (
@@ -121,10 +170,29 @@ const getPlots = async (
 };
 
 const createPlot = async (plotData) => {
-  await verifyProjectExists(plotData.projectid);
+  const project = await verifyProjectExists(plotData.projectid);
   await assertPlotNumberAvailable(plotData.projectid, plotData.plotnumber);
+
+  const payload = {
+    ...plotData,
+    approvalStatus:
+      project.approvalStatus || plotData.approvalStatus || "unapproved",
+    plotstatus: plotData.plotstatus || "Available",
+  };
+
+  if (payload.plotstatus === "Registered") {
+    throw new ApiError(
+      httpStatus.BAD_REQUEST,
+      "Registered status is set automatically after full payment"
+    );
+  }
+
   try {
-    return await Plot.create(plotData);
+    const created = await Plot.create(payload);
+    if (created.plotstatus === "Sold") {
+      return (await syncPlotRegistrationStatus(created.projectid, created._id)) || created;
+    }
+    return created;
   } catch (err) {
     if (err?.code === 11000) {
       throw new ApiError(
@@ -165,6 +233,22 @@ const updatePlot = async (projectId, plotId, plotData) => {
     }
   }
 
+  if (Object.prototype.hasOwnProperty.call(setData, "approvalStatus")) {
+    delete setData.approvalStatus;
+  }
+
+  if (setData.plotstatus === "Registered") {
+    const nextPrice =
+      setData.plotprice != null ? setData.plotprice : existing.plotprice;
+    const paidAmount = await getSuccessfulPaidAmount(projectId, plotId);
+    if (!isPlotFullyPaid(nextPrice, paidAmount)) {
+      throw new ApiError(
+        httpStatus.BAD_REQUEST,
+        "Plot can be marked Registered only after successful payments match the plot price"
+      );
+    }
+  }
+
   if (Object.keys(setData).length) {
     updateOps.$set = setData;
   }
@@ -178,11 +262,12 @@ const updatePlot = async (projectId, plotId, plotData) => {
   if (updateOps.$unset) mongoUpdate.$unset = updateOps.$unset;
 
   try {
-    return await Plot.findOneAndUpdate(
+    const updated = await Plot.findOneAndUpdate(
       { _id: plotId, projectid: projectId },
       mongoUpdate,
       { new: true }
     );
+    return (await syncPlotRegistrationStatus(projectId, plotId)) || updated;
   } catch (err) {
     if (err?.code === 11000) {
       throw new ApiError(
@@ -251,4 +336,7 @@ module.exports = {
   deletePlot,
   verifyProjectExists,
   getAllPlots,
+  syncPlotRegistrationStatus,
+  getSuccessfulPaidAmount,
+  isPlotFullyPaid,
 };

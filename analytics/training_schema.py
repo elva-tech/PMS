@@ -12,7 +12,7 @@ from typing import Any, Optional
 from features import APPROVAL_STATUSES, PLOT_DIRECTIONS, PLOT_TYPES
 
 # Backend plot.model.js
-PLOT_STATUSES = ("Available", "Sold", "Reserved")
+PLOT_STATUSES = ("Available", "Sold", "Reserved", "Registered")
 
 DATA_SOURCES = ("mongodb_export", "synthetic", "manual")
 
@@ -45,6 +45,7 @@ def normalize_plot_status(value: Any) -> Optional[str]:
         "available": "Available",
         "sold": "Sold",
         "reserved": "Reserved",
+        "registered": "Registered",
         "booked": "Reserved",  # legacy CSV typo
     }
     return mapping.get(key)

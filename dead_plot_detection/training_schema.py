@@ -50,6 +50,7 @@ def normalize_status(value: Any) -> Optional[str]:
     mapping = {
         "available": "Available",
         "sold": "Sold",
+        "registered": "Sold",
         "reserved": "Reserved",
     }
     return mapping.get(key)
