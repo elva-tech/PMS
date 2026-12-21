@@ -23,6 +23,8 @@ const PaymentsPage = () => {
   const { addToast } = useToast();
   const isAdmin =
     user?.user?.role === "admin" && user?.user?.type === "admin";
+  const sessionUserId = user?.user?.userid;
+  const sessionMongoId = user?.user?.usermongoid;
   const createPaymentMutation = useCreatePayment();
   const updatePaymentMutation = useUpdatePayment();
   const deletePaymentMutation = useDeletePayment();
@@ -140,28 +142,51 @@ const PaymentsPage = () => {
     return m;
   }, [allPaymentsForFinance]);
 
+  const financePlots = useMemo(() => {
+    if (isAdmin) return plotsList;
+    const ids = new Set(
+      [sessionUserId, sessionMongoId].filter(Boolean).map(String)
+    );
+    if (!ids.size) return [];
+    return plotsList.filter((plot) => ids.has(String(plot.assigneduserid || "")));
+  }, [isAdmin, plotsList, sessionUserId, sessionMongoId]);
+
   const financeRollupProject = useMemo(() => {
-    const totalPlotValue = plotsList.reduce(
+    const totalPlotValue = financePlots.reduce(
       (sum, plot) => sum + (Number(plot.plotprice) || 0),
       0
     );
-    const totalPaymentsReceived = Object.values(paidByPlotSuccess).reduce((a, b) => a + b, 0);
-    const outstandingAmount = plotsList.reduce((sum, plot) => {
+    const financePlotIds = new Set(financePlots.map((plot) => String(plot._id)));
+    const totalPaymentsReceived = Object.entries(paidByPlotSuccess).reduce(
+      (sum, [plotId, amount]) =>
+        financePlotIds.has(String(plotId)) ? sum + amount : sum,
+      0
+    );
+    const outstandingAmount = financePlots.reduce((sum, plot) => {
       const pid = String(plot._id || "");
       const price = Number(plot.plotprice) || 0;
       const paid = paidByPlotSuccess[pid] || 0;
       return sum + Math.max(0, price - paid);
     }, 0);
     return { totalPlotValue, totalPaymentsReceived, outstandingAmount };
-  }, [plotsList, paidByPlotSuccess]);
+  }, [financePlots, paidByPlotSuccess]);
 
   const financePlotsSorted = useMemo(
     () =>
-      [...plotsList].sort(
+      [...financePlots].sort(
         (a, b) => Number(a.plotnumber || 0) - Number(b.plotnumber || 0)
       ),
-    [plotsList]
+    [financePlots]
   );
+
+  useEffect(() => {
+    if (isAdmin) return;
+    if (financePlots.length === 1) {
+      setFinancePlotId(String(financePlots[0]._id));
+      return;
+    }
+    setFinancePlotId("");
+  }, [isAdmin, financePlots]);
 
   const financeDisplay = useMemo(() => {
     if (!financePlotId) {
@@ -171,7 +196,7 @@ const PaymentsPage = () => {
         ...financeRollupProject,
       };
     }
-    const plot = plotsList.find((p) => String(p._id) === String(financePlotId));
+    const plot = financePlots.find((p) => String(p._id) === String(financePlotId));
     if (!plot) {
       return { scope: "project", plotLabel: null, ...financeRollupProject };
     }
@@ -186,7 +211,7 @@ const PaymentsPage = () => {
       totalPaymentsReceived,
       outstandingAmount,
     };
-  }, [financePlotId, plotsList, paidByPlotSuccess, financeRollupProject]);
+  }, [financePlotId, financePlots, paidByPlotSuccess, financeRollupProject]);
 
   const payments = data?.data?.payments || [];
   const summary = data?.data?.summary || {};
@@ -443,33 +468,40 @@ const PaymentsPage = () => {
   return (
     <div className="mt-4">
       <div className="mx-auto">
-        <div className="mb-4">
-          <label className="block text-xs font-medium text-gray-600 mb-1">
-            Show plot value, payments received &amp; outstanding for
-          </label>
-          <select
-            value={financePlotId}
-            onChange={(e) => setFinancePlotId(e.target.value)}
-            className="w-full max-w-md border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
-          >
-            <option value="">All plots (whole project)</option>
-            {financePlotsSorted.map((p) => (
-              <option key={p._id} value={p._id}>
-                Plot #{p.plotnumber} — {p.plotstatus} — {formatMoney(p.plotprice)}
-              </option>
-            ))}
-          </select>
-          {financeDisplay.scope === "plot" ? (
-            <p className="text-xs text-gray-500 mt-1">
-              Plot #{financeDisplay.plotLabel} — successful payments only count toward &quot;Payments
-              received&quot;.
-            </p>
-          ) : (
-            <p className="text-xs text-gray-500 mt-1">
-              Totals aggregate every plot in this project (plot price − successful payments per plot).
-            </p>
-          )}
-        </div>
+        {isAdmin ? (
+          <div className="mb-4">
+            <label className="block text-xs font-medium text-gray-600 mb-1">
+              Show plot value, payments received &amp; outstanding for
+            </label>
+            <select
+              value={financePlotId}
+              onChange={(e) => setFinancePlotId(e.target.value)}
+              className="w-full max-w-md border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"
+            >
+              <option value="">All plots (whole project)</option>
+              {financePlotsSorted.map((p) => (
+                <option key={p._id} value={p._id}>
+                  Plot #{p.plotnumber} — {p.plotstatus} — {formatMoney(p.plotprice)}
+                </option>
+              ))}
+            </select>
+            {financeDisplay.scope === "plot" ? (
+              <p className="text-xs text-gray-500 mt-1">
+                Plot #{financeDisplay.plotLabel} — successful payments only count toward &quot;Payments
+                received&quot;.
+              </p>
+            ) : (
+              <p className="text-xs text-gray-500 mt-1">
+                Totals aggregate every plot in this project (plot price − successful payments per plot).
+              </p>
+            )}
+          </div>
+        ) : financeDisplay.scope === "plot" ? (
+          <p className="text-xs text-gray-500 mb-4">
+            Plot #{financeDisplay.plotLabel} — successful payments only count toward &quot;Payments
+            received&quot;.
+          </p>
+        ) : null}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
           <div className="bg-slate-50 border border-slate-200 p-4 rounded-lg">
@@ -482,7 +514,9 @@ const PaymentsPage = () => {
             <p className="text-gray-500 text-xs mt-1">
               {financeDisplay.scope === "plot"
                 ? "Listed price for this plot"
-                : "Sum of all plot prices in this project"}
+                : isAdmin
+                  ? "Sum of all plot prices in this project"
+                  : "Sum of your assigned plot prices"}
             </p>
           </div>
           <div className="bg-green-100 p-4 rounded-lg">
@@ -493,7 +527,9 @@ const PaymentsPage = () => {
             <p className="text-gray-500 text-sm">
               {financeDisplay.scope === "plot"
                 ? "Successful payments recorded for this plot"
-                : "All successful payments in this project"}
+                : isAdmin
+                  ? "All successful payments in this project"
+                  : "Successful payments recorded for your plots"}
             </p>
           </div>
           <div className="bg-amber-50 border border-amber-100 p-4 rounded-lg">
@@ -504,7 +540,9 @@ const PaymentsPage = () => {
             <p className="text-gray-500 text-xs mt-1">
               {financeDisplay.scope === "plot"
                 ? "Plot price minus successful payments for this plot"
-                : "Per-plot outstanding summed for the project"}
+                : isAdmin
+                  ? "Per-plot outstanding summed for the project"
+                  : "Outstanding amount for your assigned plots"}
             </p>
           </div>
           <div className="bg-gray-100 p-4 rounded-lg lg:col-span-1">
